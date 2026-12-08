@@ -31,7 +31,7 @@ app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'your-secret-key-change-
 app.config['SESSION_COOKIE_NAME'] = 'ssm_session'
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-app.config['SESSION_COOKIE_SECURE'] = False  # Set True if using HTTPS
+app.config['SESSION_COOKIE_SECURE'] = True  # Set True if using HTTPS
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=1)
 
 app.config['UPLOAD_FOLDER'] = 'uploads'
@@ -109,7 +109,7 @@ def format_date(date_str, format='%d.%m.%Y'):
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
-login_manager.session_protection = 'strong'
+login_manager.session_protection = 'basic'
 
 # User class for Flask-Login
 class User(UserMixin):
