@@ -254,6 +254,18 @@ def admin_required(f):
     return decorated_function
 
 # Utility functions
+
+def get_firestore_count(query):
+    """Safely retrieve Firestore aggregation count."""
+    result = query.count().get()
+
+    while isinstance(result, (list, tuple)):
+        if not result:
+            return 0
+        result = result[0]
+
+    return int(result.value)
+
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in app.config['ALLOWED_EXTENSIONS']
 
@@ -393,11 +405,13 @@ def dashboard():
     logs_ref = db.collection("logs")
 
     # --- Stats ---
-    total_supermarkets = supermarkets_ref.count().get()[0].value
-    total_branches = branches_ref.count().get()[0].value
-    total_scales = scales_ref.count().get()[0].value
+    total_supermarkets = get_firestore_count(supermarkets_ref)
+    total_branches = get_firestore_count(branches_ref)
+    total_scales = get_firestore_count(scales_ref)
 
-    active_contracts = scales_ref.where("maintenance_status", "==", "active").count().get()[0].value
+    active_contracts = get_firestore_count(
+        scales_ref.where("maintenance_status", "==", "active")
+    )
 
     stats = {
         "total_supermarkets": total_supermarkets,
@@ -420,7 +434,7 @@ def dashboard():
         branches.append(data)
 
     # --- Expiring licenses ---
-    today = datetime.now().date()
+    today = datetime.datetime.now().date()
     expiry_threshold = today + timedelta(days=30)
 
     expiring_licenses = []
@@ -2161,10 +2175,16 @@ def show_logs():
     return render_template('logs.html', logs=logs)
    
 @app.route('/logs/count')
+@login_required
 def logs_count():
-    db = firestore.client()    
-    logs_ref = db.collection("logs").where("is_read", "==", 0)
-    count = logs_ref.count().get()[0].value
+    db = firestore.client()
+
+    logs_ref = db.collection("logs").where(
+        "is_read", "==", False
+    )
+
+    count = get_firestore_count(logs_ref)
+
     return {"count": count}
     
 @app.route('/logs/mark_read', methods=['POST'])
